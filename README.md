@@ -1,0 +1,92 @@
+# PortScope — Port Scanner + Web Dashboard
+
+A small, honest TCP port scanner with a clean local dashboard.
+It makes plain TCP connections — the same connection any client would
+make — so it needs **no root/admin rights**, sends no crafted packets,
+and has **zero dependencies**: Python 3.10+ standard library only.
+
+> ⚠️ Only scan hosts you own or have written permission to test.
+> Scanning other people's systems without permission can be illegal.
+
+![PortScope dashboard](assets/dashboard-desktop.png)
+
+## Features
+
+- **Dashboard** — dark-first UI with a light theme toggle, loading
+  skeletons, empty and error states, fully responsive and keyboard
+  friendly.
+- **Common ports preset** — 28 well-known ports (SSH, HTTP/S, databases,
+  dev servers…) or a custom spec like `22,80,8000-8010`.
+- **Open / closed / filtered** classification with service names and
+  per-port response time.
+- **Service banners** — open ports show what the service itself says
+  (e.g. `SSH-2.0-OpenSSH_9.6`, or an HTTP status line + `Server:` header).
+  Greeting-first services are only listened to; HTTP-family ports get one
+  harmless `HEAD` request; TLS ports are never probed in plaintext.
+  Banners are sanitised and length-capped. CLI: `--no-banners` to skip.
+- **Concurrent scanning** — a thread pool keeps even a 4,096-port scan
+  quick, with a per-port timeout you control.
+- **CLI included** — same engine, table or `--json` output.
+- **Local by default** — the dashboard binds to `127.0.0.1`, so the
+  scanner is never exposed to your network.
+
+## Quick start
+
+```bash
+git clone https://github.com/Tirthkapatel/port-scanner-dashboard.git
+cd port-scanner-dashboard
+python3 app.py
+# open http://127.0.0.1:8765
+```
+
+Use another port with `PORTSCOPE_PORT=9000 python3 app.py`.
+
+### Command line
+
+```bash
+python3 -m scanner.cli 127.0.0.1                    # common ports
+python3 -m scanner.cli localhost --ports 22,80,8000-8010 --all
+python3 -m scanner.cli 127.0.0.1 --json
+```
+
+## Why Python standard library only?
+
+A connect scan needs exactly one thing — sockets — and Python's standard
+library already has sockets, threads and an HTTP server. Skipping
+frameworks means `python3 app.py` works on any machine with Python,
+nothing to install, nothing to break. The dashboard is plain
+HTML/CSS/JavaScript for the same reason.
+
+## Project structure
+
+```
+app.py              Dashboard server (stdlib http.server, 127.0.0.1 only)
+scanner/
+  core.py           Port-spec parsing, host resolution, concurrent scanner
+  cli.py            Command-line interface
+static/
+  index.html        Dashboard page
+  styles.css        Design system (dark-first, one primary colour)
+  app.js            Scan flow, results rendering, theme toggle
+tests/
+  test_scanner.py   unittest suite (localhost only)
+```
+
+## Tests
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+## Roadmap
+
+- [x] Core scanner engine + CLI
+- [x] Dashboard with common/custom ports, theme toggle
+- [x] Service banner grabbing for open ports
+- [ ] Scan history with one-click re-scan
+- [ ] Export results (JSON / CSV)
+- [ ] Risk hints for exposed services (e.g. open Telnet/Redis)
+
+## License
+
+[MIT](LICENSE) © Tirth Kapatel

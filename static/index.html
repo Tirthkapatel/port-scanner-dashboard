@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PortScope — Port Scanner Dashboard</title>
+<meta name="description" content="Scan TCP ports on hosts you own, from a clean local dashboard. Python standard library only.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<script>
+  // Apply the saved theme before first paint to avoid a flash.
+  try { document.documentElement.dataset.theme =
+    localStorage.getItem("portscope-theme") || "dark"; } catch (e) {}
+</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="./" aria-label="PortScope home">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span>Port<strong>Scope</strong></span>
+  </a>
+  <button id="themeToggle" class="ghost-btn" type="button"
+          aria-label="Switch to light theme">Light</button>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>Which doors are open<br>on your host?</h1>
+    <p>A plain TCP connect scan — the same connection any client makes.
+       No root, no crafted packets, nothing leaves this machine except
+       the connections you ask for.</p>
+  </section>
+
+  <section class="card" aria-labelledby="scanTitle">
+    <h2 id="scanTitle">New scan</h2>
+    <form id="scanForm" novalidate>
+      <div class="field">
+        <label for="host">Host</label>
+        <input id="host" name="host" type="text" value="127.0.0.1"
+               autocomplete="off" spellcheck="false"
+               placeholder="127.0.0.1 or localhost">
+        <p class="hint">A host you own — your machine, your server, your lab.</p>
+      </div>
+
+      <fieldset class="field">
+        <legend>Ports</legend>
+        <div class="segmented" role="radiogroup" aria-label="Port set">
+          <label><input type="radio" name="preset" value="common" checked>
+            <span>Common ports</span></label>
+          <label><input type="radio" name="preset" value="custom">
+            <span>Custom</span></label>
+        </div>
+        <input id="customPorts" type="text" hidden autocomplete="off"
+               spellcheck="false" placeholder="22,80,443,8000-8010"
+               aria-label="Custom ports, for example 22,80,8000-8010">
+        <p class="hint" id="portsHint">28 well-known ports (SSH, HTTP, databases…).</p>
+      </fieldset>
+
+      <div class="field">
+        <label for="timeout">Timeout per port
+          <span class="value" id="timeoutValue">1.0s</span></label>
+        <input id="timeout" type="range" min="0.2" max="5" step="0.1" value="1">
+      </div>
+
+      <label class="confirm">
+        <input id="authorized" type="checkbox">
+        <span>I own this host or have permission to test it.</span>
+      </label>
+
+      <p class="error" id="formError" role="alert" hidden></p>
+      <button id="scanBtn" class="primary-btn" type="submit">Scan ports</button>
+    </form>
+  </section>
+
+  <section class="card" aria-labelledby="resultsTitle">
+    <div class="results-head">
+      <h2 id="resultsTitle">Results</h2>
+      <label class="show-all" id="showAllWrap" hidden>
+        <input id="showAll" type="checkbox"> Show closed &amp; filtered
+      </label>
+    </div>
+    <div id="results">
+      <div class="empty">
+        <p class="empty-title">No scan yet</p>
+        <p>Run a scan and open ports will appear here with their service
+           name, banner and response time.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p>PortScope runs locally and binds to 127.0.0.1.
+       Scanning hosts without permission can be illegal — stay on your own network.</p>
+  </footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
