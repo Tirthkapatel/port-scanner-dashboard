@@ -7,7 +7,8 @@ const els = {
   timeoutValue: $("timeoutValue"), authorized: $("authorized"),
   error: $("formError"), scanBtn: $("scanBtn"), results: $("results"),
   showAll: $("showAll"), showAllWrap: $("showAllWrap"),
-  themeToggle: $("themeToggle"),
+  themeToggle: $("themeToggle"), history: $("history"),
+  clearHistory: $("clearHistory"),
 };
 let lastReport = null;
 
@@ -47,7 +48,7 @@ function escapeHtml(value) {
 }
 
 /* ---------- results ---------- */
-function render(report) {
+function render(report, note) {
   lastReport = report;
   els.showAllWrap.hidden = false;
   const c = report.counts;
@@ -73,6 +74,7 @@ function render(report) {
       <span class="pill closed">${c.closed} closed</span>
       <span class="pill filtered">${c.filtered} filtered</span>
     </div>
+    ${note ? `<p class="hint history-note">${escapeHtml(note)}</p>` : ""}
     ${emptyOpen}
     ${rows ? `<table><thead><tr><th>Port</th><th>State</th>
       <th>Service</th><th>Response</th></tr></thead>
@@ -84,6 +86,112 @@ function showSkeleton() {
     <div style="width:55%"></div><div></div><div style="width:80%"></div>
     <div style="width:65%"></div></div>`;
 }
+
+/* ---------- scan history (browser-only) ---------- */
+const HISTORY_KEY = "portscope-history-v1";
+const H = window.PortScopeHistory;
+let history = loadHistory();
+
+function loadHistory() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+    return Array.isArray(parsed) ? parsed.filter((e) => e && e.report) : [];
+  } catch (e) { return []; }
+}
+function saveHistory() {
+  // On quota errors, drop the oldest entries and retry once.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); return; }
+    catch (e) { history = history.slice(0, Math.ceil(history.length / 2)); }
+  }
+}
+function portsLabel(ports) {
+  return ports === "common" ? "Common ports" : ports;
+}
+function changeLabel(entry) {
+  const prev = H.previousSameScan(history, entry);
+  if (!prev) return "";
+  const { opened, closed } = H.diffOpenPorts(prev.report, entry.report);
+  if (!opened.length && !closed.length) return "No change since last scan";
+  const parts = [];
+  if (opened.length) parts.push(`Newly open: ${opened.join(", ")}`);
+  if (closed.length) parts.push(`No longer open: ${closed.join(", ")}`);
+  return parts.join(" · ");
+}
+function renderHistory() {
+  els.clearHistory.hidden = history.length === 0;
+  els.clearHistory.textContent = "Clear history";
+  if (!history.length) {
+    els.history.innerHTML = `<div class="empty">
+      <p class="empty-title">No past scans</p>
+      <p>Finished scans will appear here so you can view or re-run them.</p></div>`;
+    return;
+  }
+  els.history.innerHTML = `<ul class="history-list">${history.map((entry) => {
+    const when = new Date(entry.at).toLocaleString();
+    const change = changeLabel(entry);
+    return `<li class="history-item">
+      <div class="history-main">
+        <p class="history-host">${escapeHtml(entry.host)}
+          <span class="pill open">${entry.report.counts.open} open</span></p>
+        <p class="hint">${escapeHtml(when)} · ${escapeHtml(portsLabel(entry.ports))}
+          · ${entry.report.ports_scanned} ports</p>
+        ${change ? `<p class="hint">${escapeHtml(change)}</p>` : ""}
+      </div>
+      <div class="history-actions">
+        <button class="ghost-btn small" type="button" data-action="view"
+          data-id="${entry.id}" aria-label="View scan of ${escapeHtml(entry.host)} from ${escapeHtml(when)}">View</button>
+        <button class="ghost-btn small" type="button" data-action="rescan"
+          data-id="${entry.id}" aria-label="Re-scan ${escapeHtml(entry.host)}">Re-scan</button>
+        <button class="ghost-btn small" type="button" data-action="delete"
+          data-id="${entry.id}" aria-label="Delete scan of ${escapeHtml(entry.host)} from ${escapeHtml(when)}">Delete</button>
+      </div>
+    </li>`;
+  }).join("")}</ul>`;
+}
+els.history.addEventListener("click", (event) => {
+  const btn = event.target.closest("button[data-action]");
+  if (!btn) return;
+  const entry = history.find((h) => h.id === btn.dataset.id);
+  if (!entry) return;
+  if (btn.dataset.action === "delete") {
+    history = history.filter((h) => h.id !== entry.id);
+    saveHistory(); renderHistory(); return;
+  }
+  if (btn.dataset.action === "view") {
+    render(entry.report, entry.truncated
+      ? "Large scan: only open ports were saved in history." : "");
+    document.getElementById("resultsTitle")
+      .scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  // Re-scan: refill the form. Permission is never carried over silently —
+  // the checkbox must still be ticked by the user for this run.
+  els.host.value = entry.host;
+  const custom = entry.ports !== "common";
+  document.querySelector(
+    `input[name="preset"][value="${custom ? "custom" : "common"}"]`).checked = true;
+  els.customPorts.hidden = !custom;
+  if (custom) els.customPorts.value = entry.ports;
+  els.timeout.value = entry.timeout;
+  els.timeoutValue.textContent = `${Number(entry.timeout).toFixed(1)}s`;
+  document.getElementById("scanTitle")
+    .scrollIntoView({ behavior: "smooth", block: "start" });
+  if (els.authorized.checked) {
+    els.form.requestSubmit();
+  } else {
+    showError("Tick the permission box, then press Scan ports to re-run.");
+    els.authorized.focus();
+  }
+});
+els.clearHistory.addEventListener("click", () => {
+  if (els.clearHistory.textContent !== "Tap again to clear") {
+    els.clearHistory.textContent = "Tap again to clear";
+    return;
+  }
+  history = []; saveHistory(); renderHistory();
+});
+renderHistory();
 
 /* ---------- scan ---------- */
 els.form.addEventListener("submit", async (event) => {
@@ -97,6 +205,8 @@ els.form.addEventListener("submit", async (event) => {
   if (!els.authorized.checked)
     return showError("Confirm you own this host or have permission to test it.");
 
+  const request = { host: els.host.value.trim(), ports,
+                    timeout: Number(els.timeout.value) };
   els.scanBtn.disabled = true;
   els.scanBtn.textContent = "Scanning…";
   showSkeleton();
@@ -104,14 +214,13 @@ els.form.addEventListener("submit", async (event) => {
     const response = await fetch("/api/scan", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        host: els.host.value.trim(), ports,
-        timeout: Number(els.timeout.value), authorized: true,
-      }),
+      body: JSON.stringify({ ...request, authorized: true }),
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Scan failed. Try again.");
     render(data);
+    history = H.addEntry(history, H.makeEntry(data, request, Date.now()));
+    saveHistory(); renderHistory();
   } catch (err) {
     els.results.innerHTML = `<div class="empty">
       <p class="empty-title">That scan did not finish</p>

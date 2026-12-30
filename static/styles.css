@@ -143,7 +143,22 @@ td.port { font-weight: 700; font-variant-numeric: tabular-nums; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 
 .foot { color: var(--muted); font-size: 14px; text-align: center; }
+/* scan history */
+.history-note { margin: 0 0 8px; }
+.history-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.history-item { display: flex; justify-content: space-between; gap: 16px;
+  align-items: center; flex-wrap: wrap; padding: 16px 0;
+  border-top: 1px solid var(--border); }
+.history-item:first-child { border-top: 0; }
+.history-host { margin: 0 0 4px; font-weight: 700;
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  overflow-wrap: anywhere; }
+.history-main .hint { margin: 2px 0 0; }
+.history-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.ghost-btn.small { min-height: 44px; padding: 6px 14px; font-size: 14px; }
 @media (max-width: 560px) {
+  .history-actions { width: 100%; }
+  .history-actions .ghost-btn { flex: 1; }
   .wrap { padding: 8px 16px 40px; } .card { padding: 20px 16px; }
   th:nth-child(4), td:nth-child(4) { display: none; }
 }

@@ -88,11 +88,28 @@
     </div>
   </section>
 
+  <section class="card" aria-labelledby="historyTitle">
+    <div class="results-head">
+      <h2 id="historyTitle">Scan history</h2>
+      <button id="clearHistory" class="ghost-btn small" type="button" hidden>
+        Clear history</button>
+    </div>
+    <p class="hint history-note">Saved only in this browser (last 20 scans).
+       The server stores nothing.</p>
+    <div id="history">
+      <div class="empty">
+        <p class="empty-title">No past scans</p>
+        <p>Finished scans will appear here so you can view or re-run them.</p>
+      </div>
+    </div>
+  </section>
+
   <footer class="foot">
     <p>PortScope runs locally and binds to 127.0.0.1.
        Scanning hosts without permission can be illegal — stay on your own network.</p>
   </footer>
 </main>
+<script src="history.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

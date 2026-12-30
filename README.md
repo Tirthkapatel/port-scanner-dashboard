@@ -24,6 +24,10 @@ and has **zero dependencies**: Python 3.10+ standard library only.
   Greeting-first services are only listened to; HTTP-family ports get one
   harmless `HEAD` request; TLS ports are never probed in plaintext.
   Banners are sanitised and length-capped. CLI: `--no-banners` to skip.
+- **Scan history** — the last 20 scans are kept in your browser only
+  (the server stores nothing), with view, one-click re-scan, delete, and
+  a "newly open / no longer open" change summary versus the previous
+  scan of the same host. Large scans save only their open ports.
 - **Concurrent scanning** — a thread pool keeps even a 4,096-port scan
   quick, with a per-port timeout you control.
 - **CLI included** — same engine, table or `--json` output.
@@ -67,7 +71,8 @@ scanner/
 static/
   index.html        Dashboard page
   styles.css        Design system (dark-first, one primary colour)
-  app.js            Scan flow, results rendering, theme toggle
+  app.js            Scan flow, results + history rendering, theme toggle
+  history.js        Pure scan-history logic (unit-tested in Node)
 tests/
   test_scanner.py   unittest suite (localhost only)
 ```
@@ -83,7 +88,7 @@ python3 -m unittest discover -s tests -v
 - [x] Core scanner engine + CLI
 - [x] Dashboard with common/custom ports, theme toggle
 - [x] Service banner grabbing for open ports
-- [ ] Scan history with one-click re-scan
+- [x] Scan history with one-click re-scan
 - [ ] Export results (JSON / CSV)
 - [ ] Risk hints for exposed services (e.g. open Telnet/Redis)
 
