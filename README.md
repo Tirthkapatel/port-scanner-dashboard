@@ -28,9 +28,16 @@ and has **zero dependencies**: Python 3.10+ standard library only.
   (the server stores nothing), with view, one-click re-scan, delete, and
   a "newly open / no longer open" change summary versus the previous
   scan of the same host. Large scans save only their open ports.
+- **Risk hints** — open Telnet, FTP, SMB, RDP, VNC, database, Redis,
+  Elasticsearch or MongoDB ports get a plain-language "worth a second
+  look" note (clear-text passwords, check authentication…). A hint is a
+  prompt to check, not a vulnerability finding.
+- **Export** — download the current results as JSON or CSV from the
+  dashboard, or print CSV from the CLI with `--csv`. Banner text is
+  quoted safely, so commas and quotes cannot break the columns.
 - **Concurrent scanning** — a thread pool keeps even a 4,096-port scan
   quick, with a per-port timeout you control.
-- **CLI included** — same engine, table or `--json` output.
+- **CLI included** — same engine, table, `--json` or `--csv` output.
 - **Local by default** — the dashboard binds to `127.0.0.1`, so the
   scanner is never exposed to your network.
 
@@ -51,6 +58,7 @@ Use another port with `PORTSCOPE_PORT=9000 python3 app.py`.
 python3 -m scanner.cli 127.0.0.1                    # common ports
 python3 -m scanner.cli localhost --ports 22,80,8000-8010 --all
 python3 -m scanner.cli 127.0.0.1 --json
+python3 -m scanner.cli 127.0.0.1 --csv > scan.csv
 ```
 
 ## Why Python standard library only?
@@ -73,14 +81,19 @@ static/
   styles.css        Design system (dark-first, one primary colour)
   app.js            Scan flow, results + history rendering, theme toggle
   history.js        Pure scan-history logic (unit-tested in Node)
+  report.js         Pure JSON/CSV export logic (unit-tested in Node)
 tests/
   test_scanner.py   unittest suite (localhost only)
+  test_history.js   Node tests for history logic
+  test_report.js    Node tests for export formatting
 ```
 
 ## Tests
 
 ```bash
 python3 -m unittest discover -s tests -v
+node tests/test_history.js
+node tests/test_report.js
 ```
 
 ## Roadmap
@@ -89,8 +102,8 @@ python3 -m unittest discover -s tests -v
 - [x] Dashboard with common/custom ports, theme toggle
 - [x] Service banner grabbing for open ports
 - [x] Scan history with one-click re-scan
-- [ ] Export results (JSON / CSV)
-- [ ] Risk hints for exposed services (e.g. open Telnet/Redis)
+- [x] Export results (JSON / CSV)
+- [x] Risk hints for exposed services (e.g. open Telnet/Redis)
 
 ## License
 

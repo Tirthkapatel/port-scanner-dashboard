@@ -38,6 +38,31 @@ COMMON_PORTS: list[int] = sorted(COMMON_SERVICES)
 HTTP_PORTS = {80, 3000, 5000, 5173, 8000, 8080, 8888, 9200}
 BANNER_MAX_CHARS = 120
 
+# Plain-language "worth a second look" notes for open ports that are
+# commonly exposed by accident. A hint is not a vulnerability finding —
+# it only says what to double-check (who can reach it, is auth on?).
+RISK_HINTS: dict[int, str] = {
+    21: "FTP sends usernames and passwords in clear text — prefer SFTP.",
+    23: "Telnet is unencrypted, including the password — prefer SSH.",
+    445: "SMB file sharing — make sure it is not reachable from the internet.",
+    1433: "Database port — it should only accept connections from your app.",
+    1521: "Database port — it should only accept connections from your app.",
+    3306: "Database port — it should only accept connections from your app.",
+    3389: "Remote Desktop — a favourite brute-force target; restrict who can reach it.",
+    5432: "Database port — it should only accept connections from your app.",
+    5900: "VNC remote control — check it asks for a strong password.",
+    6379: "Redis often runs with no password — check authentication is on.",
+    9200: "Elasticsearch — check authentication is on before exposing it.",
+    27017: "MongoDB — check authentication is on before exposing it.",
+}
+
+
+def risk_hint(port: int, state: str) -> str | None:
+    """Return the check-this note for an open port, else None."""
+    if state != "open":
+        return None
+    return RISK_HINTS.get(port)
+
 
 @dataclass
 class PortResult:
@@ -46,6 +71,7 @@ class PortResult:
     service: str
     latency_ms: float | None
     banner: str | None = None
+    risk: str | None = None
 
 
 def parse_port_spec(spec: str) -> list[int]:
@@ -162,7 +188,7 @@ def scan_port(ip: str, port: int, timeout: float = 1.0,
         # Timeout / unreachable / filtered by a firewall: no answer either way.
         state, latency = "filtered", None
     return PortResult(port, state, COMMON_SERVICES.get(port, "unknown"),
-                      latency, banner)
+                      latency, banner, risk_hint(port, state))
 
 
 def scan_host(

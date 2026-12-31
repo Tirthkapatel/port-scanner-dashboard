@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scanner.core import (clean_banner, parse_port_spec, resolve_host,
-                          scan_host, scan_port)
+                          risk_hint, scan_host, scan_port)
 
 
 class ParsePortSpecTests(unittest.TestCase):
@@ -111,6 +111,13 @@ class ScanTests(unittest.TestCase):
         result = scan_port("127.0.0.1", port, grab_banner=False)
         self.assertEqual(result.state, "open")
         self.assertIsNone(result.banner)
+
+    def test_risk_hints_only_for_open_risky_ports(self):
+        self.assertIn("Telnet", risk_hint(23, "open"))
+        self.assertIn("Redis", risk_hint(6379, "open"))
+        self.assertIsNone(risk_hint(23, "closed"))
+        self.assertIsNone(risk_hint(443, "open"))  # HTTPS: no nagging
+        self.assertIsNone(risk_hint(9999, "open"))
 
     def test_bad_timeout_rejected(self):
         with self.assertRaises(ValueError):

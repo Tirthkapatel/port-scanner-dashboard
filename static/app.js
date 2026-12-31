@@ -8,7 +8,8 @@ const els = {
   error: $("formError"), scanBtn: $("scanBtn"), results: $("results"),
   showAll: $("showAll"), showAllWrap: $("showAllWrap"),
   themeToggle: $("themeToggle"), history: $("history"),
-  clearHistory: $("clearHistory"),
+  clearHistory: $("clearHistory"), exportWrap: $("exportWrap"),
+  exportJson: $("exportJson"), exportCsv: $("exportCsv"),
 };
 let lastReport = null;
 
@@ -51,6 +52,7 @@ function escapeHtml(value) {
 function render(report, note) {
   lastReport = report;
   els.showAllWrap.hidden = false;
+  els.exportWrap.hidden = false;
   const c = report.counts;
   const rows = report.results
     .filter((r) => els.showAll.checked || r.state === "open")
@@ -58,7 +60,8 @@ function render(report, note) {
         <td class="port">${r.port}/tcp</td>
         <td class="state ${r.state}"><span class="dot" aria-hidden="true"></span>${r.state}</td>
         <td>${escapeHtml(r.service)}${r.banner
-          ? `<span class="banner">${escapeHtml(r.banner)}</span>` : ""}</td>
+          ? `<span class="banner">${escapeHtml(r.banner)}</span>` : ""}${r.risk
+          ? `<span class="risk">⚠ ${escapeHtml(r.risk)}</span>` : ""}</td>
         <td>${r.latency_ms === null ? "—" : `${r.latency_ms} ms`}</td>
       </tr>`).join("");
   const emptyOpen = !rows
@@ -80,6 +83,24 @@ function render(report, note) {
       <th>Service</th><th>Response</th></tr></thead>
       <tbody>${rows}</tbody></table>` : ""}`;
 }
+
+/* ---------- export (JSON / CSV download, generated locally) ---------- */
+function downloadReport(extension) {
+  if (!lastReport) return;
+  const R = window.PortScopeReport;
+  const text = extension === "csv" ? R.toCsv(lastReport) : R.toJson(lastReport);
+  const type = extension === "csv" ? "text/csv" : "application/json";
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = R.fileName(lastReport, extension);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+els.exportJson.addEventListener("click", () => downloadReport("json"));
+els.exportCsv.addEventListener("click", () => downloadReport("csv"));
 
 function showSkeleton() {
   els.results.innerHTML = `<div class="skeleton" aria-label="Scanning">

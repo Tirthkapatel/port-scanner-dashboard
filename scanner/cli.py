@@ -6,6 +6,8 @@ Only scan hosts you own or have written permission to test.
 from __future__ import annotations
 
 import argparse
+import csv
+import io
 import json
 import sys
 
@@ -25,6 +27,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--timeout", type=float, default=1.0,
                         help="Seconds to wait per port (default 1.0)")
     parser.add_argument("--json", action="store_true", help="Print JSON instead of a table")
+    parser.add_argument("--csv", action="store_true",
+                        help="Print CSV (one row per port) instead of a table")
     parser.add_argument("--all", action="store_true",
                         help="Show closed/filtered ports too, not only open ones")
     parser.add_argument("--no-banners", action="store_true",
@@ -43,6 +47,19 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(report, indent=2))
         return 0
 
+    if args.csv:
+        buffer = io.StringIO()
+        writer = csv.writer(buffer)
+        writer.writerow(["host", "ip", "port", "state", "service",
+                         "latency_ms", "banner", "risk_hint"])
+        for r in report["results"]:
+            writer.writerow([report["host"], report["ip"], r["port"],
+                             r["state"], r["service"],
+                             "" if r["latency_ms"] is None else r["latency_ms"],
+                             r.get("banner") or "", r.get("risk") or ""])
+        print(buffer.getvalue(), end="")
+        return 0
+
     print(f"{report['host']} ({report['ip']}) — {report['ports_scanned']} ports "
           f"in {report['duration_s']}s")
     shown = [r for r in report["results"] if args.all or r["state"] == "open"]
@@ -53,6 +70,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  {r['port']:>5}/tcp  {r['state']:<8}  {r['service']:<14}  {latency}")
         if r.get("banner"):
             print(f"         └─ {r['banner']}")
+        if r.get("risk"):
+            print(f"         ⚠ {r['risk']}")
     c = report["counts"]
     print(f"Open {c['open']} · Closed {c['closed']} · Filtered {c['filtered']}")
     return 0

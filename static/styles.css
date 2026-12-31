@@ -130,6 +130,9 @@ td.port { font-weight: 700; font-variant-numeric: tabular-nums; }
 .banner { display: block; margin-top: 2px; color: var(--muted);
   font-size: 13px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   overflow-wrap: anywhere; }
+.risk { display: block; margin-top: 4px; color: var(--filtered);
+  font-size: 13px; max-width: 44ch; }
+.export-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .state { font-weight: 700; text-transform: capitalize; }
 .state.open { color: var(--open); } .state.closed { color: var(--closed); }
 .state.filtered { color: var(--filtered); }
