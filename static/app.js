@@ -39,6 +39,10 @@ els.timeout.addEventListener("input", () =>
   els.timeoutValue.textContent = `${Number(els.timeout.value).toFixed(1)}s`);
 els.showAll.addEventListener("change", () => lastReport && render(lastReport));
 
+function scrollBehavior() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? "auto" : "smooth";
+}
 function showError(message) {
   els.error.textContent = message;
   els.error.hidden = !message;
@@ -183,7 +187,7 @@ els.history.addEventListener("click", (event) => {
     render(entry.report, entry.truncated
       ? "Large scan: only open ports were saved in history." : "");
     document.getElementById("resultsTitle")
-      .scrollIntoView({ behavior: "smooth", block: "start" });
+      .scrollIntoView({ behavior: scrollBehavior(), block: "start" });
     return;
   }
   // Re-scan: refill the form. Permission is never carried over silently —
@@ -197,7 +201,7 @@ els.history.addEventListener("click", (event) => {
   els.timeout.value = entry.timeout;
   els.timeoutValue.textContent = `${Number(entry.timeout).toFixed(1)}s`;
   document.getElementById("scanTitle")
-    .scrollIntoView({ behavior: "smooth", block: "start" });
+    .scrollIntoView({ behavior: scrollBehavior(), block: "start" });
   if (els.authorized.checked) {
     els.form.requestSubmit();
   } else {
@@ -229,6 +233,7 @@ els.form.addEventListener("submit", async (event) => {
   const request = { host: els.host.value.trim(), ports,
                     timeout: Number(els.timeout.value) };
   els.scanBtn.disabled = true;
+  els.scanBtn.classList.add("scanning");
   els.scanBtn.textContent = "Scanning…";
   showSkeleton();
   try {
@@ -248,6 +253,7 @@ els.form.addEventListener("submit", async (event) => {
       <p>${escapeHtml(err.message)}</p></div>`;
   } finally {
     els.scanBtn.disabled = false;
+    els.scanBtn.classList.remove("scanning");
     els.scanBtn.textContent = "Scan ports";
   }
 });

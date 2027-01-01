@@ -13,8 +13,10 @@ and has **zero dependencies**: Python 3.10+ standard library only.
 ## Features
 
 - **Dashboard** — dark-first UI with a light theme toggle, loading
-  skeletons, empty and error states, fully responsive and keyboard
-  friendly.
+  skeletons, empty and error states, fully responsive (phone to
+  desktop) and keyboard friendly. Subtle entrance/result motion
+  respects `prefers-reduced-motion`, and results print cleanly
+  (form and buttons are hidden on paper).
 - **Common ports preset** — 28 well-known ports (SSH, HTTP/S, databases,
   dev servers…) or a custom spec like `22,80,8000-8010`.
 - **Open / closed / filtered** classification with service names and

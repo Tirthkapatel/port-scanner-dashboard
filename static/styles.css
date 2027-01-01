@@ -85,7 +85,8 @@ input[type="range"] { width: 100%; accent-color: var(--primary); min-height: 32p
 .segmented span {
   display: inline-flex; align-items: center; min-height: 44px;
   padding: 8px 16px; border-radius: 999px; border: 1px solid var(--border);
-  background: var(--surface-raised); transition: all .18s ease;
+  background: var(--surface-raised);
+  transition: background-color .18s ease, color .18s ease, border-color .18s ease;
 }
 .segmented input:checked + span {
   background: var(--primary); color: var(--on-primary);
@@ -173,3 +174,53 @@ td.port { font-weight: 700; font-variant-numeric: tabular-nums; }
   .brand-mark { background: CanvasText; box-shadow: none; }
 }
 ::selection { background: var(--primary); color: var(--on-primary); }
+
+/* Day 5 polish: entrance + result motion (transform/opacity only, so it
+   stays on the compositor), scanning spinner, tighter small screens,
+   and a print stylesheet for paper/PDF reports. */
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+.wrap > * { animation: rise .24s ease-out both; }
+.wrap > *:nth-child(2) { animation-delay: .04s; }
+.wrap > *:nth-child(3) { animation-delay: .08s; }
+.wrap > *:nth-child(4) { animation-delay: .12s; }
+.wrap > *:nth-child(5) { animation-delay: .16s; }
+tbody tr { animation: rise .2s ease-out both; }
+tbody tr:nth-child(2) { animation-delay: .03s; }
+tbody tr:nth-child(3) { animation-delay: .06s; }
+tbody tr:nth-child(4) { animation-delay: .09s; }
+tbody tr:nth-child(n+5) { animation-delay: .12s; }
+tbody tr:hover td { background: var(--surface-raised); }
+tbody td { transition: background-color .15s ease; }
+.history-item { animation: rise .2s ease-out both; }
+
+.primary-btn.scanning::before {
+  content: ""; display: inline-block; width: 16px; height: 16px;
+  margin-right: 10px; vertical-align: -3px; border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--on-primary) 35%, transparent);
+  border-top-color: var(--on-primary);
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 768px) {
+  .topbar { padding: 16px; }
+  .hero h1 { font-size: 32px; }
+}
+@media (max-width: 560px) {
+  .results-head { align-items: flex-start; }
+  .export-actions { width: 100%; }
+  .export-actions .ghost-btn { flex: 1; }
+  table { font-size: 14px; }
+  th, td { padding: 10px 6px; }
+  td.port { white-space: nowrap; }
+  .segmented span { padding: 8px 14px; }
+  .pill { padding: 6px 12px; }
+}
+@media print {
+  .topbar, #scanForm, .export-actions, .show-all,
+  #clearHistory, .history-actions, .foot { display: none !important; }
+  body { background: #fff; color: #000; }
+  .card { box-shadow: none; border-color: #ccc; break-inside: avoid; }
+  .wrap { max-width: none; padding: 0; }
+  * { animation: none !important; transition: none !important; }
+}
