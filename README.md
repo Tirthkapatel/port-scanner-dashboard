@@ -106,6 +106,7 @@ node tests/test_report.js
 - [x] Scan history with one-click re-scan
 - [x] Export results (JSON / CSV)
 - [x] Risk hints for exposed services (e.g. open Telnet/Redis)
+- [x] Accessibility pass (AA contrast, skip link, screen-reader scan announcements)
 
 ## License
 

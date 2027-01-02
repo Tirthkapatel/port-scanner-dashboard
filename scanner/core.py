@@ -199,6 +199,8 @@ def scan_host(
     grab_banners: bool = True,
 ) -> dict:
     """Scan ``ports`` on ``host`` concurrently and return a summary dict."""
+    if not ports:
+        raise ValueError("Enter at least one port, e.g. 22,80,443 or 8000-8010.")
     if not 0.1 <= timeout <= 10:
         raise ValueError("Timeout must be between 0.1 and 10 seconds.")
     ip = resolve_host(host)

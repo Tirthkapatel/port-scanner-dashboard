@@ -19,6 +19,7 @@
 </script>
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to scan form</a>
 <header class="topbar">
   <a class="brand" href="./" aria-label="PortScope home">
     <span class="brand-mark" aria-hidden="true"></span>
@@ -28,7 +29,7 @@
           aria-label="Switch to light theme">Light</button>
 </header>
 
-<main class="wrap">
+<main class="wrap" id="main" tabindex="-1">
   <section class="hero">
     <h1>Which doors are open<br>on your host?</h1>
     <p>A plain TCP connect scan — the same connection any client makes.
@@ -43,8 +44,8 @@
         <label for="host">Host</label>
         <input id="host" name="host" type="text" value="127.0.0.1"
                autocomplete="off" spellcheck="false"
-               placeholder="127.0.0.1 or localhost">
-        <p class="hint">A host you own — your machine, your server, your lab.</p>
+               placeholder="127.0.0.1 or localhost" aria-describedby="hostHint">
+        <p class="hint" id="hostHint">A host you own — your machine, your server, your lab.</p>
       </div>
 
       <fieldset class="field">
@@ -57,7 +58,7 @@
         </div>
         <input id="customPorts" type="text" hidden autocomplete="off"
                spellcheck="false" placeholder="22,80,443,8000-8010"
-               aria-label="Custom ports, for example 22,80,8000-8010">
+               aria-label="Custom ports, for example 22,80,8000-8010" aria-describedby="portsHint">
         <p class="hint" id="portsHint">28 well-known ports (SSH, HTTP, databases…).</p>
       </fieldset>
 
@@ -88,6 +89,7 @@
         <button id="exportCsv" class="ghost-btn small" type="button">Export CSV</button>
       </div>
     </div>
+    <p id="scanStatus" class="visually-hidden" role="status"></p>
     <div id="results">
       <div class="empty">
         <p class="empty-title">No scan yet</p>

@@ -10,6 +10,7 @@ const els = {
   themeToggle: $("themeToggle"), history: $("history"),
   clearHistory: $("clearHistory"), exportWrap: $("exportWrap"),
   exportJson: $("exportJson"), exportCsv: $("exportCsv"),
+  scanStatus: $("scanStatus"),
 };
 let lastReport = null;
 
@@ -43,6 +44,7 @@ function scrollBehavior() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches
     ? "auto" : "smooth";
 }
+function announce(message) { els.scanStatus.textContent = message; }
 function showError(message) {
   els.error.textContent = message;
   els.error.hidden = !message;
@@ -65,7 +67,7 @@ function render(report, note) {
         <td class="state ${r.state}"><span class="dot" aria-hidden="true"></span>${r.state}</td>
         <td>${escapeHtml(r.service)}${r.banner
           ? `<span class="banner">${escapeHtml(r.banner)}</span>` : ""}${r.risk
-          ? `<span class="risk">⚠ ${escapeHtml(r.risk)}</span>` : ""}</td>
+          ? `<span class="risk"><span aria-hidden="true">⚠</span> ${escapeHtml(r.risk)}</span>` : ""}</td>
         <td>${r.latency_ms === null ? "—" : `${r.latency_ms} ms`}</td>
       </tr>`).join("");
   const emptyOpen = !rows
@@ -83,8 +85,10 @@ function render(report, note) {
     </div>
     ${note ? `<p class="hint history-note">${escapeHtml(note)}</p>` : ""}
     ${emptyOpen}
-    ${rows ? `<table><thead><tr><th>Port</th><th>State</th>
-      <th>Service</th><th>Response</th></tr></thead>
+    ${rows ? `<table><caption class="visually-hidden">Scan results for
+      ${escapeHtml(report.host)}</caption><thead><tr><th scope="col">Port</th>
+      <th scope="col">State</th><th scope="col">Service</th>
+      <th scope="col">Response</th></tr></thead>
       <tbody>${rows}</tbody></table>` : ""}`;
 }
 
@@ -107,7 +111,7 @@ els.exportJson.addEventListener("click", () => downloadReport("json"));
 els.exportCsv.addEventListener("click", () => downloadReport("csv"));
 
 function showSkeleton() {
-  els.results.innerHTML = `<div class="skeleton" aria-label="Scanning">
+  els.results.innerHTML = `<div class="skeleton" aria-hidden="true">
     <div style="width:55%"></div><div></div><div style="width:80%"></div>
     <div style="width:65%"></div></div>`;
 }
@@ -224,17 +228,24 @@ els.form.addEventListener("submit", async (event) => {
   showError("");
   const preset = document.querySelector('input[name="preset"]:checked').value;
   const ports = preset === "common" ? "common" : els.customPorts.value.trim();
-  if (!els.host.value.trim()) return showError("Enter a host, e.g. 127.0.0.1.");
-  if (preset === "custom" && !ports)
-    return showError("Enter ports, e.g. 22,80,8000-8010.");
-  if (!els.authorized.checked)
-    return showError("Confirm you own this host or have permission to test it.");
+  if (!els.host.value.trim()) {
+    showError("Enter a host, e.g. 127.0.0.1."); els.host.focus(); return;
+  }
+  if (preset === "custom" && !ports) {
+    showError("Enter ports, e.g. 22,80,8000-8010.");
+    els.customPorts.focus(); return;
+  }
+  if (!els.authorized.checked) {
+    showError("Confirm you own this host or have permission to test it.");
+    els.authorized.focus(); return;
+  }
 
   const request = { host: els.host.value.trim(), ports,
                     timeout: Number(els.timeout.value) };
   els.scanBtn.disabled = true;
   els.scanBtn.classList.add("scanning");
   els.scanBtn.textContent = "Scanning…";
+  announce(`Scanning ${request.host}…`);
   showSkeleton();
   try {
     const response = await fetch("/api/scan", {
@@ -245,9 +256,12 @@ els.form.addEventListener("submit", async (event) => {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Scan failed. Try again.");
     render(data);
+    announce(`Scan complete: ${data.counts.open} open, ` +
+      `${data.counts.closed} closed, ${data.counts.filtered} filtered.`);
     history = H.addEntry(history, H.makeEntry(data, request, Date.now()));
     saveHistory(); renderHistory();
   } catch (err) {
+    announce(`That scan did not finish. ${err.message}`);
     els.results.innerHTML = `<div class="empty">
       <p class="empty-title">That scan did not finish</p>
       <p>${escapeHtml(err.message)}</p></div>`;

@@ -51,7 +51,10 @@ class ScanTests(unittest.TestCase):
         server.listen(1)
         open_port = server.getsockname()[1]
         # Accept in the background so connect() completes cleanly.
-        threading.Thread(target=lambda: server.accept(), daemon=True).start()
+        def accept_once():
+            conn, _ = server.accept()
+            conn.close()
+        threading.Thread(target=accept_once, daemon=True).start()
         try:
             self.assertEqual(scan_port("127.0.0.1", open_port).state, "open")
         finally:
@@ -118,6 +121,14 @@ class ScanTests(unittest.TestCase):
         self.assertIsNone(risk_hint(23, "closed"))
         self.assertIsNone(risk_hint(443, "open"))  # HTTPS: no nagging
         self.assertIsNone(risk_hint(9999, "open"))
+
+    def test_empty_port_list_rejected_clearly(self):
+        with self.assertRaisesRegex(ValueError, "at least one port"):
+            scan_host("127.0.0.1", [])
+
+    def test_host_with_port_rejected(self):
+        with self.assertRaises(ValueError):
+            resolve_host("127.0.0.1:80")
 
     def test_bad_timeout_rejected(self):
         with self.assertRaises(ValueError):
